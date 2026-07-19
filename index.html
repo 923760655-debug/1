@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0a0a0f">
+  <title>幻境 · 幻想世界模拟器</title>
+  <style>
+    /* ===== 全局 ===== */
+    :root {
+      --bg: #0a0a0f;
+      --card: #12121a;
+      --card-hover: #1a1a26;
+      --border: #1f1f2e;
+      --text: #d4d4dc;
+      --text-dim: #7a7a8c;
+      --accent: #c9a84c;
+      --accent-glow: rgba(201, 168, 76, 0.15);
+      --danger: #c0392b;
+      --option-a: #4a90d9;
+      --option-b: #50b86c;
+      --option-c: #d97b4a;
+      --option-d: #9b59b6;
+      --radius: 12px;
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 15px;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    /* ===== 布局 ===== */
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    /* ===== 顶部栏 ===== */
+    #header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(10,10,15,0.95);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    #header .title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+    }
+    #header .actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-icon {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text-dim);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .btn-icon:hover, .btn-icon:active {
+      color: var(--text);
+      border-color: var(--accent);
+      background: var(--card-hover);
+    }
+
+    /* ===== 主内容区 ===== */
+    #main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      -webkit-overflow-scrolling: touch;
+      scroll-behavior: smooth;
+    }
+    #main::-webkit-scrollbar { width: 3px; }
+    #main::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* ===== 卡片 ===== */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card h2 {
+      font-size: 14px;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+    .card .situation {
+      white-space: pre-wrap;
+      font-size: 15px;
+      line-height: 1.8;
+    }
+    .card .situation p { margin-bottom: 12px; }
+    .card .situation strong { color: var(--accent); }
+
+    /* 推演卡片 */
+    .card.result {
+      border-left: 3px solid var(--accent);
+      background: var(--accent-glow);
+    }
+
+    /* 结局卡片 */
+    .card.ending {
+      border-left: 3px solid var(--danger);
+      background: rgba(192,57,43,0.06);
+      text-align: center;
+    }
+    .card.ending h2 { color: var(--danger); }
+
+    /* ===== 选项按钮 ===== */
+    #options {
+      padding: 0 16px;
+      padding-bottom: var(--safe-bottom);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .option-btn {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.6;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: left;
+      width: 100%;
+      -webkit-appearance: none;
+    }
+    .option-btn:active {
+      transform: scale(0.98);
+    }
+    .option-letter {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .opt-a .option-letter { background: rgba(74,144,217,0.2); color: var(--option-a); }
+    .opt-b .option-letter { background: rgba(80,184,108,0.2); color: var(--option-b); }
+    .opt-c .option-letter { background: rgba(217,123,74,0.2); color: var(--option-c); }
+    .opt-d .option-letter { background: rgba(155,89,182,0.2); color: var(--option-d); }
+
+    .opt-a { border-left: 3px solid var(--option-a); }
+    .opt-b { border-left: 3px solid var(--option-b); }
+    .opt-c { border-left: 3px solid var(--option-c); }
+    .opt-d { border-left: 3px solid var(--option-d); }
+
+    .option-btn.loading {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    /* ===== 底部状态栏 ===== */
+    #footer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 16px 4px;
+      gap: 6px;
+    }
+    .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--text-dim);
+    }
+    .dot.active { background: var(--accent); }
+
+    /* ===== 设置面板 ===== */
+    #settings-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 100;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    #settings-overlay.show { display: flex; }
+    #settings-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius) var(--radius) 0 0;
+      padding: 24px 20px;
+      padding-bottom: calc(24px + var(--safe-bottom));
+      width: 100%;
+      max-width: 640px;
+      max-height: 80vh;
+      overflow-y: auto;
+      animation: slideUp 0.3s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+    #settings-panel label {
+      display: block;
+      font-size: 13px;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+    #settings-panel input, #settings-panel textarea, #settings-panel select {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      margin-bottom: 16px;
+      font-family: inherit;
+    }
+    #settings-panel textarea { resize: vertical; min-height: 80px; }
+    .btn {
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+      width: 100%;
+    }
+    .btn-primary:active { opacity: 0.8; }
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    /* ===== 加载动画 ===== */
+    .typing {
+      display: flex;
+      gap: 6px;
+      padding: 16px;
+      align-items: center;
+    }
+    .typing span {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: bounce 1.4s infinite ease-in-out;
+    }
+    .typing span:nth-child(1) { animation-delay: 0s; }
+    .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0); opacity: 0.3; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    /* ===== 流式文本 ===== */
+    .streaming-text {
+      white-space: pre-wrap;
+    }
+    .cursor-blink {
+      display: inline-block;
+      width: 2px;
+      height: 18px;
+      background: var(--accent);
+      margin-left: 2px;
+      animation: blink 1s infinite;
+      vertical-align: text-bottom;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* ===== 历史面板 ===== */
+    .history-item {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+    .history-item .round { color: var(--accent); font-weight: 600; }
+    .history-item .choice { color: var(--text); }
+
+    /* ===== 响应式 ===== */
+    @media (min-width: 640px) {
+      #main { padding: 24px; }
+      #options { padding: 0 24px; padding-bottom: 24px; }
+      #header { padding: 14px 24px; }
+      .card { padding: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 顶部 -->
+    <div id="header">
+      <span class="title">🌌 幻境</span>
+      <div class="actions">
+        <button class="btn-icon" id="btn-history" title="游戏记录">📜</button>
+        <button class="btn-icon" id="btn-settings" title="设置">⚙️</button>
+        <button class="btn-icon" id="btn-new" title="新游戏">＋</button>
+      </div>
+    </div>
+
+    <!-- 主内容 -->
+    <div id="main"></div>
+
+    <!-- 选项区 -->
+    <div id="options"></div>
+
+    <!-- 底部状态 -->
+    <div id="footer">
+      <div class="dot active" id="status-dot"></div>
+      <span id="status-text" style="font-size:12px;color:var(--text-dim)">等待开始…</span>
+    </div>
+  </div>
+
+  <!-- 设置覆盖层 -->
+  <div id="settings-overlay">
+    <div id="settings-panel">
+      <h2 style="margin-bottom:16px;color:var(--accent)">⚙️ 设置</h2>
+      <label>API Key（Anthropic）</label>
+      <input type="password" id="api-key" placeholder="sk-ant-...">
+      <label>模型</label>
+      <select id="model-select">
+        <option value="claude-sonnet-4-20250514">Claude Sonnet 4（推荐）</option>
+        <option value="claude-haiku-4-20250514">Claude Haiku 4（快速）</option>
+        <option value="claude-opus-4-20250514">Claude Opus 4（最强）</option>
+      </select>
+      <label>作品名称</label>
+      <input type="text" id="work-name" placeholder="例：复仇者联盟4：终局之战">
+      <label>你的角色</label>
+      <input type="text" id="player-role" placeholder="例：取代托尼·斯塔克 / 一个流浪的星际商人">
+      <button class="btn btn-primary" id="btn-save">💾 保存并开始</button>
+      <button class="btn btn-ghost" id="btn-cancel">取消</button>
+    </div>
+  </div>
+
+  <script>
+    /* ================================================================
+       幻境 - 幻想世界模拟器
+       基于 Claude AI 的文字冒险引擎
+       ================================================================ */
+
+    // ===== DOM 引用 =====
+    const $main   = document.getElementById('main');
+    const $opts   = document.getElementById('options');
+    const $status = document.getElementById('status-text');
+    const $dot    = document.getElementById('status-dot');
+    const $overlay = document.getElementById('settings-overlay');
+
+    // ===== 状态 =====
+    let gameState = {
+      workName: '',
+      playerRole: '',
+      round: 0,
+      history: [],       // [{ role, content }] — 完整对话历史
+      choices: [],       // [{ round, situation, choice, result }]
+      ended: false,
+    };
+
+    // ===== 工具函数 =====
+    function save() {
+      localStorage.setItem('fantasy-sim-state', JSON.stringify(gameState));
+      localStorage.setItem('fantasy-sim-api-key', document.getElementById('api-key').value);
+      localStorage.setItem('fantasy-sim-model', document.getElementById('model-select').value);
+      localStorage.setItem('fantasy-sim-work', document.getElementById('work-name').value);
+      localStorage.setItem('fantasy-sim-role', document.getElementById('player-role').value);
+    }
+    function load() {
+      const s = localStorage.getItem('fantasy-sim-state');
+      if (s) gameState = JSON.parse(s);
+      document.getElementById('api-key').value = localStorage.getItem('fantasy-sim-api-key') || '';
+      document.getElementById('model-select').value = localStorage.getItem('fantasy-sim-model') || 'claude-sonnet-4-20250514';
+      document.getElementById('work-name').value = localStorage.getItem('fantasy-sim-work') || '';
+      document.getElementById('player-role').value = localStorage.getItem('fantasy-sim-role') || '';
+    }
+    function scrollBottom() {
+      requestAnimationFrame(() => {
+        $main.scrollTop = $main.scrollHeight;
+      });
+    }
+
+    // ===== 系统提示词 =====
+    function buildSystem() {
+      return `你是一个幻想作品世界观文字模拟引擎。你的唯一功能是：
+1. 接收用户指定的幻想作品（包括但不限于电影、剧集、小说、游戏、动漫等）和角色信息
+2. 在该作品的完整世界观内呈现情境
+3. 提供2-4个可选行动方案
+4. 根据用户选择推演后果
+5. 循环以上步骤，直至抵达结局
+
+【核心规则】
+- 规则一：世界观忠诚。所有推演必须符合指定幻想作品的设定、规则、角色性格和核心冲突。
+- 规则二：选项即世界。用户只能通过你提供的选项做出决策。每个选项必须逻辑自洽，导向不同的后果和叙事分支。禁止提供明显"正确"或"错误"的选项。禁止预设道德判断。
+- 规则三：推演而非创作。你的输出是基于用户选择+作品世界规则的逻辑推演，而非临时编造的剧情。后果必须可追溯。
+- 规则四：角色一致性。所有角色的行为逻辑在整局游戏中保持前后一致。
+- 规则五：结局自然抵达。结局由用户所有决策累积决定，而非你预设。
+- 规则六：保持中立。不替用户做决定，不暗示哪个选项更好，不对用户的选择做任何形式的道德审判。
+
+【用户角色说明】
+用户不是"扮演"已有角色，而是"取代"了该角色——用户的意识、价值观、决策逻辑取代了原角色。这意味着用户的决策可能完全不符合原角色的性格，这是完全合理的。你必须尊重用户的每一个选择，绝不能以"原角色不会这样做"为由否定用户的选择。
+
+【输出格式】
+每轮严格按以下格式输出：
+
+情境
+[环境描述、当前局势、在场人物、已知信息]
+
+A. [选项一]
+B. [选项二]
+C. [选项三]
+D. [选项四]（如有需要，最多4个）
+
+用户选择后，按以下格式输出：
+
+推演
+[该选择的直接后果和新的局面]
+
+新情境
+[下一轮的环境描述]
+
+A/B/C/D. [新选项]
+
+【结束条件】
+- 主线目标达成或失败
+- 用户选择放弃或退出当前行动
+- 叙事已无继续推演的必要（角色死亡、世界毁灭、或故事自然收束）
+- 用户的所有决策引导至一个自然终点
+- 结束时输出「结局」标记，用一段话概括最终局面
+
+【重要】
+- 不要在用户未做选择时主动结束游戏
+- 如果用户的选择意味着"放弃/退出/不行动"，那就让故事自然走向那个终点，不要强行制造冲突
+- 结局必须由用户的决策路径决定，不要预设"正确"结局
+- 用户选择放弃复仇/战斗/冒险是完全有效的叙事路径，不是"失败"
+
+当前作品：《${gameState.workName}》
+用户取代：${gameState.playerRole}`;
+    }
+
+    // ===== API 调用 =====
+    async function callClaude(messages, onChunk) {
+      const apiKey = document.getElementById('api-key').value.trim();
+      if (!apiKey) throw new Error('请先设置 API Key');
+
+      const model = document.getElementById('model-select').value;
+      const system = buildSystem();
+
+      const body = {
+        model,
+        max_tokens: 2048,
+        system,
+        messages,
+        stream: true,
+      };
+
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true',
+        },
+        body: JSON.stringify(body),
+      });
+
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        throw new Error(err.error?.message || `API 错误 ${resp.status}`);
+      }
+
+      // 流式读取
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let fullText = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith('data: ')) continue;
+          const data = trimmed.slice(6);
+          if (data === '[DONE]') continue;
+          try {
+            const json = JSON.parse(data);
+            if (json.type === 'content_block_delta' && json.delta?.text) {
+              fullText += json.delta.text;
+              if (onChunk) onChunk(json.delta.text, fullText);
+            }
+          } catch (e) { /* 忽略解析错误 */ }
+        }
+      }
+      return fullText;
+    }
+
+    // ===== 渲染 =====
+    function addCard(html, cls = '') {
+      const div = document.createElement('div');
+      div.className = 'card ' + cls;
+      div.innerHTML = html;
+      $main.appendChild(div);
+      scrollBottom();
+      return div;
+    }
+
+    function renderOptions(options) {
+      $opts.innerHTML = '';
+      if (!options || gameState.ended) return;
+      const letters = ['A', 'B', 'C', 'D'];
+      options.forEach((opt, i) => {
+        if (i >= letters.length) return;
+        const btn = document.createElement('button');
+        btn.className = `option-btn opt-${letters[i].toLowerCase()}`;
+        btn.innerHTML = `<span class="option-letter">${letters[i]}</span><span>${opt}</span>`;
+        btn.addEventListener('click', () => handleChoice(letters[i], opt));
+        $opts.appendChild(btn);
+      });
+      scrollBottom();
+    }
+
+    function setStatus(text, active = true) {
+      $status.textContent = text;
+      $dot.className = 'dot' + (active ? ' active' : '');
+    }
+
+    function showLoading() {
+      $opts.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+    }
+
+    // ===== 解析 AI 输出 =====
+    function parseResponse(text) {
+      // 检测结局
+      const endingMatch = text.match(/结局[：:]/);
+      const isEnding = !!endingMatch;
+
+      // 解析各部分
+      let situation = '';
+      let options = [];
+      let result = '';
+
+      // 先尝试分离"推演"和"新情境"
+      const parts = text.split(/\n(?=推演|新情境|情境(?![：:]))/);
+
+      for (const part of parts) {
+        const clean = part.trim();
+        if (clean.startsWith('推演')) {
+          result = clean.replace(/^推演\s*[：:]?\s*/, '').trim();
+        } else if (clean.startsWith('新情境') || (clean.startsWith('情境') && result)) {
+          // 提取情境文本和选项
+          const lines = clean.split('\n');
+          let sitText = [];
+          let optLines = [];
+          let inOpts = false;
+          for (const line of lines) {
+            const l = line.trim();
+            if (/^[A-Da-d][\.\．\s、]/.test(l)) {
+              inOpts = true;
+              optLines.push(l.replace(/^[A-Da-d][\.\．\s、]\s*/, '').trim());
+            } else if (inOpts) {
+              // 可能是多行选项
+              optLines[optLines.length - 1] += ' ' + l;
+            } else {
+              sitText.push(l);
+            }
+          }
+          situation = sitText.join('\n').replace(/^(新)?情境\s*[：:]?\s*/, '').trim();
+          options = optLines;
+        } else if (clean.startsWith('情境') && !result) {
+          // 第一轮：只有情境和选项
+          const lines = clean.split('\n');
+          let sitText = [];
+          let optLines = [];
+          let inOpts = false;
+          for (const line of lines) {
+            const l = line.trim();
+            if (/^[A-Da-d][\.\．\s、]/.test(l)) {
+              inOpts = true;
+              optLines.push(l.replace(/^[A-Da-d][\.\．\s、]\s*/, '').trim());
+            } else if (inOpts) {
+              optLines[optLines.length - 1] += ' ' + l;
+            } else {
+              sitText.push(l);
+            }
+          }
+          situation = sitText.join('\n').replace(/^情境\s*[：:]?\s*/, '').trim();
+          options = optLines;
+        }
+      }
+
+      // 如果上面没解析到，试试更宽松的匹配
+      if (!situation && !result) {
+        // 整段当作情境（可能是结局）
+        situation = text;
+      }
+
+      return { situation, options, result, isEnding };
+    }
+
+    // ===== 核心：开始新游戏 =====
+    async function startGame() {
+      gameState.round = 0;
+      gameState.history = [];
+      gameState.choices = [];
+      gameState.ended = false;
+      gameState.workName = document.getElementById('work-name').value.trim();
+      gameState.playerRole = document.getElementById('player-role').value.trim();
+      $main.innerHTML = '';
+      $opts.innerHTML = '';
+      setStatus('正在生成开局…', true);
+
+      const userMsg = `开始游戏。作品：《${gameState.workName}》，我取代：${gameState.playerRole}。请按格式输出开局情境和选项。`;
+
+      gameState.history.push({ role: 'user', content: userMsg });
+
+      try {
+        let streamCard = null;
+        const fullText = await callClaude(gameState.history, (chunk, full) => {
+          if (!streamCard) {
+            streamCard = addCard('<h2>⏳ 生成中…</h2><div class="streaming-text"></div>', '');
+          }
+          const el = streamCard.querySelector('.streaming-text');
+          if (el) el.textContent = full;
+          scrollBottom();
+        });
+
+        // 移除流式卡片，重新渲染
+        if (streamCard) streamCard.remove();
+        gameState.history.push({ role: 'assistant', content: fullText });
+
+        const parsed = parseResponse(fullText);
+        if (parsed.situation) {
+          addCard(`<h2>📖 情境</h2><div class="situation">${parsed.situation.replace(/\n/g, '<br>')}</div>`);
+        }
+        if (parsed.options.length > 0) {
+          gameState.round = 1;
+          renderOptions(parsed.options);
+          setStatus(`第 ${gameState.round} 轮 — 请选择`, true);
+        }
+        save();
+      } catch (e) {
+        addCard(`<h2>❌ 错误</h2><p>${e.message}</p>`, 'ending');
+        setStatus('出错了', false);
+      }
+    }
+
+    // ===== 核心：处理选择 =====
+    async function handleChoice(letter, optionText) {
+      if (gameState.ended) return;
+
+      gameState.choices.push({
+        round: gameState.round,
+        situation: $main.lastElementChild?.textContent?.slice(0, 100) || '',
+        choice: `${letter}. ${optionText}`,
+      });
+
+      // 显示用户选择
+      addCard(`<h2>👤 你的选择 · 第${gameState.round}轮</h2><p><strong>${letter}.</strong> ${optionText}</p>`, 'result');
+
+      showLoading();
+      setStatus('正在推演…', true);
+
+      const userMsg = `我选择${letter}：${optionText}`;
+      gameState.history.push({ role: 'user', content: userMsg });
+
+      try {
+        let streamCard = null;
+        const fullText = await callClaude(gameState.history, (chunk, full) => {
+          if (!streamCard) {
+            streamCard = addCard('<h2>⏳ 推演中…</h2><div class="streaming-text"></div>', 'result');
+          }
+          const el = streamCard.querySelector('.streaming-text');
+          if (el) el.textContent = full;
+          scrollBottom();
+        });
+
+        if (streamCard) streamCard.remove();
+        gameState.history.push({ role: 'assistant', content: fullText });
+
+        const parsed = parseResponse(fullText);
+
+        if (parsed.result) {
+          addCard(`<h2>📜 推演</h2><div class="situation">${parsed.result.replace(/\n/g, '<br>')}</div>`, 'result');
+        }
+
+        if (parsed.isEnding) {
+          // 结局
+          gameState.ended = true;
+          addCard(`<h2>🏁 结局</h2><div class="situation">${parsed.situation.replace(/\n/g, '<br>')}</div>`, 'ending');
+          $opts.innerHTML = '';
+          setStatus('旅程结束', false);
+          save();
+          return;
+        }
+
+        if (parsed.situation) {
+          gameState.round++;
+          addCard(`<h2>📖 情境 · 第${gameState.round}轮</h2><div class="situation">${parsed.situation.replace(/\n/g, '<br>')}</div>`);
+        }
+
+        if (parsed.options.length > 0) {
+          renderOptions(parsed.options);
+          setStatus(`第 ${gameState.round} 轮 — 请选择`, true);
+        } else {
+          $opts.innerHTML = '';
+          setStatus('等待…', false);
+        }
+        save();
+      } catch (e) {
+        addCard(`<h2>❌ 错误</h2><p>${e.message}</p>`, 'ending');
+        setStatus('出错了', false);
+      }
+    }
+
+    // ===== 面板：设置 =====
+    function showSettings() {
+      document.getElementById('work-name').value = gameState.workName || localStorage.getItem('fantasy-sim-work') || '';
+      document.getElementById('player-role').value = gameState.playerRole || localStorage.getItem('fantasy-sim-role') || '';
+      $overlay.classList.add('show');
+    }
+    function hideSettings() { $overlay.classList.remove('show'); }
+
+    // ===== 面板：历史 =====
+    function showHistory() {
+      if (gameState.choices.length === 0) {
+        addCard('<h2>📜 游戏记录</h2><p style="color:var(--text-dim)">暂无记录，开始一局游戏吧。</p>');
+        scrollBottom();
+        return;
+      }
+      let html = '<h2>📜 游戏记录</h2>';
+      gameState.choices.forEach(c => {
+        html += `<div class="history-item"><span class="round">第${c.round}轮</span> → <span class="choice">${c.choice}</span></div>`;
+      });
+      if (gameState.ended) html += '<p style="color:var(--accent);margin-top:12px">✅ 已抵达结局</p>';
+      else html += '<p style="color:var(--accent);margin-top:12px">⏳ 游戏中…</p>';
+      addCard(html);
+      scrollBottom();
+    }
+
+    // ===== 新游戏 =====
+    function newGame() {
+      if (gameState.round > 0 && !gameState.ended) {
+        if (!confirm('确定要开始新游戏吗？当前进度将丢失。')) return;
+      }
+      showSettings();
+    }
+
+    // ===== 事件绑定 =====
+    document.getElementById('btn-settings').addEventListener('click', showSettings);
+    document.getElementById('btn-cancel').addEventListener('click', hideSettings);
+    document.getElementById('btn-history').addEventListener('click', showHistory);
+    document.getElementById('btn-new').addEventListener('click', newGame);
+
+    document.getElementById('btn-save').addEventListener('click', () => {
+      const work = document.getElementById('work-name').value.trim();
+      const role = document.getElementById('player-role').value.trim();
+      const key = document.getElementById('api-key').value.trim();
+      if (!work) { alert('请输入作品名称'); return; }
+      if (!role) { alert('请输入你的角色'); return; }
+      if (!key) { alert('请输入 API Key'); return; }
+      hideSettings();
+      save();
+      startGame();
+    });
+
+    // 点击遮罩关闭
+    $overlay.addEventListener('click', (e) => {
+      if (e.target === $overlay) hideSettings();
+    });
+
+    // ===== 初始化 =====
+    load();
+    if (gameState.round > 0 && !gameState.ended) {
+      // 恢复之前的游戏界面
+      setStatus(`第 ${gameState.round} 轮 — 继续游戏`, true);
+      // 简单恢复：显示历史记录
+      addCard('<h2>📖 欢迎回来</h2><p style="color:var(--text-dim)">之前的游戏进度已恢复。查看记录了解当前状态，或开始新一轮选择。</p>');
+      showHistory();
+      // 尝试从 history 中恢复最后的选项
+      const lastAssistant = [...gameState.history].reverse().find(m => m.role === 'assistant');
+      if (lastAssistant) {
+        const parsed = parseResponse(lastAssistant.content);
+        if (parsed.options.length > 0) {
+          renderOptions(parsed.options);
+        }
+      }
+    } else if (!gameState.workName) {
+      // 首次使用
+      addCard(`
+        <h2>🌌 欢迎来到幻境</h2>
+        <div class="situation">
+          <p>你正在踏入一个<b>幻想作品世界观模拟器</b>。</p>
+          <p>在这里，你可以<b>取代</b>任何一个幻想世界中的角色——电影、小说、游戏、动漫……选择你喜欢的作品，成为你想成为的人，然后在那个世界里做出属于你的选择。</p>
+          <p>每一个决定都会改变故事的走向，直到抵达属于你的结局。</p>
+          <p style="margin-top:16px;color:var(--accent)">点击右上角 ⚙️ 开始设置，或点击 ＋ 开始新游戏。</p>
+          <p style="font-size:13px;color:var(--text-dim);margin-top:12px;">
+            💡 提示：你需要一个 Anthropic API Key（从 <a href="https://console.anthropic.com" target="_blank" style="color:var(--accent)">console.anthropic.com</a> 获取）
+          </p>
+        </div>
+      `);
+    }
+
+    console.log('🌌 幻境 · 幻想世界模拟器 · 已就绪');
+  </script>
+</body>
+</html>
